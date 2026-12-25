@@ -1,0 +1,54 @@
+
+name: Build Resource Pack
+
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      publish_to_modrinth:
+        description: Publish this resource pack to Modrinth
+        required: true
+        default: false
+        type: boolean
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package resource pack
+        run: |
+          mkdir -p dist
+
+          files=(pack.mcmeta assets)
+
+          if [ -f pack.png ]; then
+            files+=(pack.png)
+          fi
+
+          zip -r dist/resource-pack.zip "${files[@]}"
+
+      - name: Upload resource pack artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: minecraft-resource-pack
+          path: dist/resource-pack.zip
+
+      - name: Publish to Modrinth
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_to_modrinth
+        uses: Xikaro/game-publish@v3
+        with:
+          modrinth-id: YOUR_MODRINTH_PROJECT_ID
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          modrinth-files: dist/resource-pack.zip
+
+          name: Resource Pack 1.0.${{ github.run_number }}
+          version: 1.0.${{ github.run_number }}
+          version-type: release
+
+          loaders: minecraft
+          game-versions: |
+            26.2
